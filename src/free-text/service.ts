@@ -85,7 +85,8 @@ export class FreeTextService {
     }
     state(file: TFile | string) {
         const path = typeof file === 'string' ? file : file.path;
-        return { count: this.changes(path).length, saving: this.saving.has(path), error: this.errors.get(path) };
+        this.initialize();
+        return { count: this.pending.get(path)?.size ?? 0, saving: this.saving.has(path), error: this.errors.get(path) };
     }
     stage(file: TFile, key: string, box: TextBox, deleted = false) {
         this.initialize(); key = this.keyFor(file, key);

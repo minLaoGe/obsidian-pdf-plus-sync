@@ -196,15 +196,16 @@ export class FreeTextTool extends Component {
         const notes = await promise.catch(() => []);
         if (!this.alive || this.child.file?.path !== file.path || this.active?.page.id === page.id) return;
         page.div.querySelectorAll('.pdf-sync-note-hit, .pdf-sync-note-preview, .pdf-sync-highlight-mask, .pdf-sync-ink-preview').forEach(el => el.remove());
-        for (const op of this.plugin.freeText.changes(file)) if (op.kind === 'ink' && !op.deleted && op.box.page === page.id && op.points) this.renderInk(page, op.points, op.box.color, op.width ?? 2, false);
-        for (const op of this.plugin.freeText.changes(file)) {
+        const pending = this.plugin.freeText.changes(file);
+        for (const op of pending) if (op.kind === 'ink' && !op.deleted && op.box.page === page.id && op.points) this.renderInk(page, op.points, op.box.color, op.width ?? 2, false);
+        for (const op of pending) {
             if (op.kind !== 'highlight' || !op.deleted || !op.box.id || op.box.page !== page.id) continue;
             for (const rect of op.rects ?? [op.box.rect]) {
                 const mask = page.div.createDiv({ cls: 'pdf-sync-highlight-mask' });
                 this.position(mask, page, { ...op.box, rect }); this.restorePageRegion(mask, page, { ...op.box, rect });
             }
         }
-        const changes = new Map(this.plugin.freeText.changes(file).filter(op => !op.kind && op.box.page === page.id).map(op => [op.key, op]));
+        const changes = new Map(pending.filter(op => !op.kind && op.box.page === page.id).map(op => [op.key, op]));
         for (const note of notes) {
             const key = this.plugin.freeText.keyFor(file, note.id!);
             const change = changes.get(key);
